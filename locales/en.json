@@ -1,11 +1,14 @@
 {
   "pair": {
     "error": {
-      "connect": "Could not connect to the device. Please check the IP address and try again."
+      "connect": "Could not connect to the device. Please check the IP address and try again.",
+      "invalid_ip": "Enter a valid IPv4 address (e.g. 192.168.1.100).",
+      "no_unique_id": "The device did not return a unique ID. Please update the FreeGrilly firmware."
     }
   },
   "settings": {
     "ip": "IP Address",
-    "poll_interval": "Poll interval (seconds)"
+    "poll_interval": "Poll interval (seconds)",
+    "invalid_ip": "Enter a valid IPv4 address (e.g. 192.168.1.100)."
   }
 }

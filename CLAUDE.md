@@ -35,6 +35,7 @@ homey app publish
 ```
 app.js                              # Homey.App entry point (minimal)
 app.json                            # SDK3 manifest: driver, capabilities, settings, pair views
+lib/grill.js                        # Shared HTTP client (fetchGrill) and IPv4 validation
 drivers/thermometer/
   driver.js                         # Homey.Driver — handles pairing session
   device.js                         # Homey.Device — HTTP polling loop, capability updates
@@ -56,7 +57,7 @@ locales/en.json                     # English strings
 1. **Pairing** — see pair flow above.
 2. **Polling** (`device.js`): on `onInit`, a recursive `setTimeout` loop fires every `poll_interval` seconds (default 5 s). Each iteration awaits the previous poll before scheduling the next, preventing overlapping requests. Each tick calls `GET /api/grill` using the built-in `http` module.
 3. **Sync**: the response is mapped to Homey capabilities — eight `measure_temperature.probeN` values, `measure_battery`, and `alarm_battery` (fires below 20 %). If the device returns Fahrenheit (`temperature_unit === 'fahrenheit'`), temperatures are converted to Celsius before being written.
-4. **Availability**: `setAvailable()` / `setUnavailable(message)` are called on each poll to reflect connectivity state in the Homey UI.
+4. **Availability**: `setAvailable()` / `setUnavailable(message)` are called only when connectivity state changes (tracked in `_available`), and failures are logged once per outage rather than on every poll.
 
 ### Capabilities (defined in `app.json`)
 
@@ -80,17 +81,18 @@ The default device IP in AP mode is `192.168.200.10`. After connecting to home W
 
 - Polling uses a recursive `this.homey.setTimeout` loop (not `setInterval`) so each poll fully completes before the next is scheduled, preventing overlapping HTTP requests. Use `this.homey.clearTimeout` to stop it.
 - HTTP calls use the Node.js built-in `http` module with a 5-second `timeout` option — no npm dependencies. Always check `res.statusCode === 200` before reading the body.
-- `_fetchGrill(ip)` uses a `settled` flag to ensure the returned Promise is resolved or rejected exactly once, even when `req.destroy()` triggers both the `timeout` and `error` events.
-- Response bodies are capped at 64 KB (`MAX_BODY_BYTES`) to prevent memory exhaustion from a misbehaving device.
-- The `_fetchGrill(ip)` helper is duplicated between `driver.js` and `device.js` intentionally; do not introduce a shared module unless the codebase grows significantly.
-- Settings changes (`onSettings`) call `_clearPolling()` then restart `_pollLoop()` immediately so the new IP and interval take effect without waiting for the current timer to expire. An in-flight `_poll()` completes safely — it checks `_stopPolling` before scheduling the next tick.
-- IP addresses are validated as IPv4 format in the `login` pair handler before any network call is made.
+- All device HTTP access goes through `fetchGrill(ip)` in `lib/grill.js` (used by both driver and device). It settles its Promise exactly once, caps bodies at 64 KB, and enforces both a 5 s idle timeout and a 10 s total deadline so a slowly dripping response cannot hang a poll.
+- Polling is guarded by `_pollGeneration`: `_startPolling()` bumps it, and any loop or in-flight poll from an older generation exits without writing capabilities or scheduling more work. Never reintroduce a boolean stop flag — resetting it while a poll is in flight lets two loops run at once.
+- `onSettings` must read `newSettings` (Homey applies them only after the handler resolves; `getSetting` still returns old values there). It rejects an invalid IP by throwing, which makes Homey refuse to save.
+- IPs are validated with `net.isIPv4` (via `isValidIPv4`) in both the `login` pair handler and `onSettings`. User-facing error strings live in `locales/en.json` and are read with `this.homey.__()`.
+- The FreeGrilly API has no authentication and is HTTP-only (per the firmware's `docs/openapi.yaml`), so traffic is plaintext on the LAN; this is a device limitation, not something the app can change.
+- `.homeyignore` keeps `.claude/` and `CLAUDE.md` out of the published app bundle.
 
 ## Publishing Checklist
 
-Before submitting to the Homey App Store, add:
-- `assets/images/small.png` (640 × 320 px)
-- `assets/images/large.png` (1280 × 640 px)
-- `assets/images/xlarge.png` (1920 × 960 px)
+`npx homey app validate --level publish` is the source of truth; it currently fails only on missing images. Before submitting to the Homey App Store, add:
+- App images in `assets/images/`: `small.png` (250 × 175), `large.png` (500 × 350), optional `xlarge.png` (1000 × 700), plus an `"images"` object in `app.json`. Lifestyle/brand pictures; a flat icon on a plain background is rejected.
+- Driver images in `drivers/thermometer/assets/images/`: `small.png` (75 × 75), `large.png` (500 × 500), optional `xlarge.png` (1000 × 1000), plus an `"images"` object on the driver. White background with a recognizable picture of the device; must not reuse the app image or icon. The validator requires these as well.
+- Sizes are from Homey's App Store guidelines, section 1.4 (`.png` or `.jpg`). Do not use the Homey logo, name or device in any image.
 - Update `"author"` in `app.json` with real name and email
 - Update `"id"` in `app.json` to match your registered Homey developer namespace

@@ -1,40 +1,68 @@
 'use strict';
 
 const Homey = require('homey');
-const http = require('http');
+const { fetchGrill, isValidIPv4 } = require('../../lib/grill');
 
 const BATTERY_ALARM_THRESHOLD = 20;
-const MAX_BODY_BYTES = 65536;
+const DEFAULT_POLL_SECONDS = 5;
+const MIN_POLL_SECONDS = 1;
+const MAX_POLL_SECONDS = 60;
 
 class FreeGrillyDevice extends Homey.Device {
   async onInit() {
     this.log('FreeGrilly device initialized:', this.getName());
-    this._stopPolling = false;
-    this._pollLoop();
+    this._pollGeneration = 0;
+    this._available = null;
+    this._config = this._readConfig(this.getSettings());
+    this._startPolling();
   }
 
-  async _pollLoop() {
-    if (this._stopPolling) return;
-    await this._poll();
-    if (this._stopPolling) return;
-    const intervalMs = (this.getSetting('poll_interval') || 5) * 1000;
-    this._pollTimer = this.homey.setTimeout(() => this._pollLoop(), intervalMs);
+  _readConfig(settings) {
+    const seconds = Number(settings.poll_interval);
+    const clamped = Number.isFinite(seconds)
+      ? Math.min(MAX_POLL_SECONDS, Math.max(MIN_POLL_SECONDS, seconds))
+      : DEFAULT_POLL_SECONDS;
+    return { ip: settings.ip, intervalMs: clamped * 1000 };
   }
 
-  _clearPolling() {
-    this._stopPolling = true;
+  // Each start bumps the generation; a loop or in-flight poll from an older generation exits without side effects.
+  _startPolling() {
+    this._stopPolling();
+    this._pollLoop(this._pollGeneration);
+  }
+
+  _stopPolling() {
+    this._pollGeneration += 1;
     this.homey.clearTimeout(this._pollTimer);
   }
 
-  async _poll() {
-    const ip = this.getSetting('ip');
+  async _pollLoop(generation) {
+    if (generation !== this._pollGeneration) return;
     try {
-      const data = await this._fetchGrill(ip);
-      await this._sync(data);
-      await this.setAvailable();
+      await this._poll(generation);
     } catch (err) {
-      this.error('Poll failed:', err.message);
-      await this.setUnavailable(err.message);
+      this.error('Unexpected polling error:', err);
+    }
+    if (generation !== this._pollGeneration) return;
+    this._pollTimer = this.homey.setTimeout(() => this._pollLoop(generation), this._config.intervalMs);
+  }
+
+  async _poll(generation) {
+    try {
+      const data = await fetchGrill(this._config.ip);
+      if (generation !== this._pollGeneration) return;
+      await this._sync(data);
+      if (this._available !== true) {
+        this._available = true;
+        await this.setAvailable();
+      }
+    } catch (err) {
+      if (generation !== this._pollGeneration) return;
+      if (this._available !== false) {
+        this._available = false;
+        this.error('Poll failed:', err.message);
+        await this.setUnavailable(err.message);
+      }
     }
   }
 
@@ -48,11 +76,11 @@ class FreeGrillyDevice extends Homey.Device {
     const probes = Array.isArray(data.probes) ? data.probes : [];
 
     for (const probe of probes) {
-      if (typeof probe.probe_id !== 'number') continue;
+      if (!probe || typeof probe.probe_id !== 'number') continue;
       const cap = `measure_temperature.probe${probe.probe_id}`;
       if (!this.hasCapability(cap)) continue;
 
-      if (!probe.connected || probe.temperature == null) {
+      if (!probe.connected || typeof probe.temperature !== 'number') {
         await this.setCapabilityValue(cap, null);
         continue;
       }
@@ -63,48 +91,22 @@ class FreeGrillyDevice extends Homey.Device {
     }
   }
 
-  _fetchGrill(ip) {
-    return new Promise((resolve, reject) => {
-      let settled = false;
-      const settle = (fn, val) => { if (!settled) { settled = true; fn(val); } };
-
-      const req = http.get(
-        { hostname: ip, path: '/api/grill', timeout: 5000 },
-        (res) => {
-          if (res.statusCode !== 200) {
-            res.resume();
-            return settle(reject, new Error(`Device returned HTTP ${res.statusCode}`));
-          }
-          let body = '';
-          res.on('data', (chunk) => {
-            body += chunk;
-            if (body.length > MAX_BODY_BYTES) {
-              res.destroy();
-              settle(reject, new Error('Response too large'));
-            }
-          });
-          res.on('end', () => {
-            try { settle(resolve, JSON.parse(body)); }
-            catch (e) { settle(reject, new Error('Invalid response from device')); }
-          });
-        },
-      );
-      req.on('timeout', () => {
-        req.destroy();
-        settle(reject, new Error('Connection timed out'));
-      });
-      req.on('error', (err) => settle(reject, err));
-    });
-  }
-
-  async onSettings({ newSettings }) {
-    this._clearPolling();
-    this._stopPolling = false;
-    this._pollLoop();
+  // Homey applies newSettings only after this handler resolves, so the new values must be read from the argument.
+  async onSettings({ newSettings, changedKeys }) {
+    if (changedKeys.includes('ip') && !isValidIPv4(newSettings.ip)) {
+      throw new Error(this.homey.__('settings.invalid_ip'));
+    }
+    this._config = this._readConfig(newSettings);
+    this._available = null;
+    this._startPolling();
   }
 
   async onDeleted() {
-    this._clearPolling();
+    this._stopPolling();
+  }
+
+  async onUninit() {
+    this._stopPolling();
   }
 }
 
