@@ -7,12 +7,15 @@ const BATTERY_ALARM_THRESHOLD = 20;
 const DEFAULT_POLL_SECONDS = 5;
 const MIN_POLL_SECONDS = 1;
 const MAX_POLL_SECONDS = 60;
+// A short outage must not hide a threshold crossing, but a reading from the last cook must not cause one.
+const MAX_READING_AGE_MS = 10 * 60 * 1000;
 
 class FreeGrillyDevice extends Homey.Device {
   async onInit() {
     this.log('FreeGrilly device initialized:', this.getName());
     this._pollGeneration = 0;
     this._available = null;
+    this._readings = new Map();
     this._config = this._readConfig(this.getSettings());
     this._startPolling();
   }
@@ -83,14 +86,40 @@ class FreeGrillyDevice extends Homey.Device {
       if (!this.hasCapability(cap)) continue;
 
       if (!probe.connected || typeof probe.temperature !== 'number') {
+        this._readings.delete(probe.probe_id);
         await this.setCapabilityValue(cap, null);
         continue;
       }
 
       let temp = probe.temperature;
       if (fahrenheit) temp = (temp - 32) * (5 / 9);
-      await this.setCapabilityValue(cap, Math.round(temp * 10) / 10);
+      temp = Math.round(temp * 10) / 10;
+      await this.setCapabilityValue(cap, temp);
+      if (generation !== this._pollGeneration) return;
+      this._triggerProbeCards(probe.probe_id, temp);
     }
+  }
+
+  _triggerProbeCards(probeId, current) {
+    const now = Date.now();
+    const last = this._readings.get(probeId);
+    this._readings.set(probeId, { value: current, at: now });
+    if (!last || last.value === current || now - last.at > MAX_READING_AGE_MS) return;
+
+    const tokens = { temperature: current };
+    const state = { probe: String(probeId), previous: last.value, current };
+    const ids = ['probe_temperature_changed', current > last.value ? 'probe_temperature_above' : 'probe_temperature_below'];
+    for (const id of ids) {
+      // Not awaited: a Flow problem must not delay polling or mark the device unavailable.
+      this.homey.flow.getDeviceTriggerCard(id).trigger(this, tokens, state)
+        .catch((err) => this.error(`Flow trigger ${id} failed:`, err.message));
+    }
+  }
+
+  getProbeTemperature(probe) {
+    if (!this.getAvailable()) return null;
+    const value = this.getCapabilityValue(`measure_temperature.probe${probe}`);
+    return typeof value === 'number' ? value : null;
   }
 
   // Homey applies newSettings only after this handler resolves, so the new values must be read from the argument.
@@ -98,6 +127,7 @@ class FreeGrillyDevice extends Homey.Device {
     if (changedKeys.includes('ip') && !isValidIPv4(newSettings.ip)) {
       throw new Error(this.homey.__('settings.invalid_ip'));
     }
+    if (changedKeys.includes('ip')) this._readings.clear();
     this._config = this._readConfig(newSettings);
     this._available = null;
     this._startPolling();

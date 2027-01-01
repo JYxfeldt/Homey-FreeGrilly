@@ -67,6 +67,14 @@ locales/en.json                     # English strings
 | `measure_battery` | `battery_percentage` | Integer 0–100 |
 | `alarm_battery` | `battery_percentage` | `true` when < 20 % |
 
+### Flow cards (defined in `app.json` under `flow`)
+
+Homey generates no Flow cards for sub-capabilities, so the probe cards are custom: triggers `probe_temperature_changed`, `probe_temperature_above`, `probe_temperature_below` and condition `probe_temperature_is_above`, each with a `probe` dropdown (ids `"1"`–`"8"`). Card and argument ids are saved in users' Flows, so never rename them.
+
+- Run listeners are registered once in `driver.js`; `device.js` fires the triggers from `_triggerProbeCards` after each capability write.
+- The threshold triggers fire on a crossing between two readings. The last reading per probe is kept in memory (`_readings`), survives outages of up to 10 minutes, and is dropped when the probe is unplugged or the IP changes.
+- The condition throws when there is no current reading, which stops the Flow for both the normal and the inverted card.
+
 ### FreeGrilly REST API (relevant endpoints)
 
 | Endpoint | Method | Description |
