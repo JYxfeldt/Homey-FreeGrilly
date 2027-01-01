@@ -17,7 +17,13 @@ class FreeGrillyDriver extends Homey.Driver {
       const ip = String(username || '').trim();
       if (!isValidIPv4(ip)) throw new Error(this.homey.__('pair.error.invalid_ip'));
 
-      const data = await fetchGrill(ip);
+      let data;
+      try {
+        data = await fetchGrill(ip);
+      } catch (err) {
+        this.error('Pairing request failed:', err.message);
+        throw new Error(this.homey.__('pair.error.connect'));
+      }
       if (typeof data.unique_id !== 'string' || !data.unique_id) {
         throw new Error(this.homey.__('pair.error.no_unique_id'));
       }

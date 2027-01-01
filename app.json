@@ -1,6 +1,6 @@
 {
   "id": "se.yxfeldt.freegrilly",
-  "version": "0.1.30",
+  "version": "0.1.31",
   "compatibility": ">=12.0.0",
   "sdk": 3,
   "runtime": "nodejs",
@@ -11,7 +11,7 @@
     "en": "FreeGrilly"
   },
   "description": {
-    "en": "Monitor your FreeGrilly grill thermometer"
+    "en": "Keep an eye on the grill without standing next to it"
   },
   "tags": {
     "en": [
@@ -111,6 +111,7 @@
             "title": "Connect to FreeGrilly",
             "hint": "Enter the IP address of your FreeGrilly thermometer (e.g. 192.168.1.100). The default AP address is 192.168.200.10.",
             "usernameLabel": "IP Address",
+            "usernamePlaceholder": "192.168.1.100",
             "passwordLabel": "Password",
             "showPasswordField": false
           }
