@@ -9,6 +9,7 @@ A [Homey](https://homey.app) app that integrates with the [FreeGrilly](https://g
 - Low battery alarm (triggers below 20 %)
 - Automatic Fahrenheit → Celsius conversion
 - Configurable poll interval (default 5 s)
+- Flow cards for every probe (see below)
 
 ## Requirements
 
@@ -33,6 +34,19 @@ homey app run
 4. Tap **Connect** — the app validates the connection before adding the device
 
 The default IP in AP mode is `192.168.200.10`. After joining your home WiFi the address is DHCP-assigned.
+
+## Flow Cards
+
+Each card has a dropdown to pick probe 1–8. Temperatures are always in °C.
+
+| Type | Card |
+|---|---|
+| When | Probe temperature changed |
+| When | Probe temperature rises above a value |
+| When | Probe temperature drops below a value |
+| And | Probe temperature is / isn't above a value |
+
+The "rises above" and "drops below" cards start when the value is crossed, not when a probe is already past it as it is plugged in or the app starts.
 
 ## Device Settings
 

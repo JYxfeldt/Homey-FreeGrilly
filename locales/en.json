@@ -6,6 +6,9 @@
       "no_unique_id": "The device did not return a unique ID. Please update the FreeGrilly firmware."
     }
   },
+  "flow": {
+    "no_reading": "This probe has no current temperature reading."
+  },
   "settings": {
     "ip": "IP Address",
     "poll_interval": "Poll interval (seconds)",

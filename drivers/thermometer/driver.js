@@ -7,7 +7,33 @@ const MAX_NAME_LENGTH = 64;
 
 class FreeGrillyDriver extends Homey.Driver {
   async onInit() {
+    this._registerFlowCards();
     this.log('FreeGrilly driver initialized');
+  }
+
+  // Homey does not generate Flow cards for sub-capabilities such as measure_temperature.probe1.
+  // The trigger state ({ probe, previous, current }) comes from _triggerProbeCards in device.js.
+  _registerFlowCards() {
+    const { flow } = this.homey;
+
+    flow.getDeviceTriggerCard('probe_temperature_changed')
+      .registerRunListener(async (args, state) => args.probe === state.probe);
+
+    flow.getDeviceTriggerCard('probe_temperature_above')
+      .registerRunListener(async (args, state) => args.probe === state.probe
+        && state.previous <= args.temperature && state.current > args.temperature);
+
+    flow.getDeviceTriggerCard('probe_temperature_below')
+      .registerRunListener(async (args, state) => args.probe === state.probe
+        && state.previous >= args.temperature && state.current < args.temperature);
+
+    flow.getConditionCard('probe_temperature_is_above')
+      .registerRunListener(async (args) => {
+        const current = args.device.getProbeTemperature(args.probe);
+        // Throwing stops the Flow; returning false would let an inverted card pass without a reading.
+        if (current === null) throw new Error(this.homey.__('flow.no_reading'));
+        return current > args.temperature;
+      });
   }
 
   async onPair(session) {

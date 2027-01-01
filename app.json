@@ -1,6 +1,6 @@
 {
   "id": "se.yxfeldt.freegrilly",
-  "version": "0.1.31",
+  "version": "0.1.32",
   "compatibility": ">=12.0.0",
   "sdk": 3,
   "runtime": "nodejs",
@@ -143,5 +143,376 @@
         }
       ]
     }
-  ]
+  ],
+  "flow": {
+    "triggers": [
+      {
+        "id": "probe_temperature_changed",
+        "title": {
+          "en": "Probe temperature changed"
+        },
+        "titleFormatted": {
+          "en": "[[probe]] temperature changed"
+        },
+        "tokens": [
+          {
+            "name": "temperature",
+            "type": "number",
+            "title": {
+              "en": "Temperature in °C"
+            },
+            "example": 65.5
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=thermometer"
+          },
+          {
+            "type": "dropdown",
+            "name": "probe",
+            "title": {
+              "en": "Probe"
+            },
+            "values": [
+              {
+                "id": "1",
+                "title": {
+                  "en": "Probe 1"
+                }
+              },
+              {
+                "id": "2",
+                "title": {
+                  "en": "Probe 2"
+                }
+              },
+              {
+                "id": "3",
+                "title": {
+                  "en": "Probe 3"
+                }
+              },
+              {
+                "id": "4",
+                "title": {
+                  "en": "Probe 4"
+                }
+              },
+              {
+                "id": "5",
+                "title": {
+                  "en": "Probe 5"
+                }
+              },
+              {
+                "id": "6",
+                "title": {
+                  "en": "Probe 6"
+                }
+              },
+              {
+                "id": "7",
+                "title": {
+                  "en": "Probe 7"
+                }
+              },
+              {
+                "id": "8",
+                "title": {
+                  "en": "Probe 8"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "probe_temperature_above",
+        "title": {
+          "en": "Probe temperature rises above a value"
+        },
+        "titleFormatted": {
+          "en": "[[probe]] rises above [[temperature]] °C"
+        },
+        "hint": {
+          "en": "Starts once each time the temperature crosses the value. Does not start if the probe is already past the value when it is plugged in or when the app starts."
+        },
+        "highlight": true,
+        "tokens": [
+          {
+            "name": "temperature",
+            "type": "number",
+            "title": {
+              "en": "Temperature in °C"
+            },
+            "example": 65.5
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=thermometer"
+          },
+          {
+            "type": "dropdown",
+            "name": "probe",
+            "title": {
+              "en": "Probe"
+            },
+            "values": [
+              {
+                "id": "1",
+                "title": {
+                  "en": "Probe 1"
+                }
+              },
+              {
+                "id": "2",
+                "title": {
+                  "en": "Probe 2"
+                }
+              },
+              {
+                "id": "3",
+                "title": {
+                  "en": "Probe 3"
+                }
+              },
+              {
+                "id": "4",
+                "title": {
+                  "en": "Probe 4"
+                }
+              },
+              {
+                "id": "5",
+                "title": {
+                  "en": "Probe 5"
+                }
+              },
+              {
+                "id": "6",
+                "title": {
+                  "en": "Probe 6"
+                }
+              },
+              {
+                "id": "7",
+                "title": {
+                  "en": "Probe 7"
+                }
+              },
+              {
+                "id": "8",
+                "title": {
+                  "en": "Probe 8"
+                }
+              }
+            ]
+          },
+          {
+            "type": "number",
+            "name": "temperature",
+            "title": {
+              "en": "Temperature"
+            },
+            "placeholder": {
+              "en": "In °C"
+            },
+            "step": 0.1
+          }
+        ]
+      },
+      {
+        "id": "probe_temperature_below",
+        "title": {
+          "en": "Probe temperature drops below a value"
+        },
+        "titleFormatted": {
+          "en": "[[probe]] drops below [[temperature]] °C"
+        },
+        "hint": {
+          "en": "Starts once each time the temperature crosses the value. Does not start if the probe is already past the value when it is plugged in or when the app starts."
+        },
+        "tokens": [
+          {
+            "name": "temperature",
+            "type": "number",
+            "title": {
+              "en": "Temperature in °C"
+            },
+            "example": 65.5
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=thermometer"
+          },
+          {
+            "type": "dropdown",
+            "name": "probe",
+            "title": {
+              "en": "Probe"
+            },
+            "values": [
+              {
+                "id": "1",
+                "title": {
+                  "en": "Probe 1"
+                }
+              },
+              {
+                "id": "2",
+                "title": {
+                  "en": "Probe 2"
+                }
+              },
+              {
+                "id": "3",
+                "title": {
+                  "en": "Probe 3"
+                }
+              },
+              {
+                "id": "4",
+                "title": {
+                  "en": "Probe 4"
+                }
+              },
+              {
+                "id": "5",
+                "title": {
+                  "en": "Probe 5"
+                }
+              },
+              {
+                "id": "6",
+                "title": {
+                  "en": "Probe 6"
+                }
+              },
+              {
+                "id": "7",
+                "title": {
+                  "en": "Probe 7"
+                }
+              },
+              {
+                "id": "8",
+                "title": {
+                  "en": "Probe 8"
+                }
+              }
+            ]
+          },
+          {
+            "type": "number",
+            "name": "temperature",
+            "title": {
+              "en": "Temperature"
+            },
+            "placeholder": {
+              "en": "In °C"
+            },
+            "step": 0.1
+          }
+        ]
+      }
+    ],
+    "conditions": [
+      {
+        "id": "probe_temperature_is_above",
+        "title": {
+          "en": "Probe temperature !{{is|isn't}} above a value"
+        },
+        "titleFormatted": {
+          "en": "[[probe]] !{{is|isn't}} above [[temperature]] °C"
+        },
+        "hint": {
+          "en": "The Flow stops if the probe has no current reading."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=thermometer"
+          },
+          {
+            "type": "dropdown",
+            "name": "probe",
+            "title": {
+              "en": "Probe"
+            },
+            "values": [
+              {
+                "id": "1",
+                "title": {
+                  "en": "Probe 1"
+                }
+              },
+              {
+                "id": "2",
+                "title": {
+                  "en": "Probe 2"
+                }
+              },
+              {
+                "id": "3",
+                "title": {
+                  "en": "Probe 3"
+                }
+              },
+              {
+                "id": "4",
+                "title": {
+                  "en": "Probe 4"
+                }
+              },
+              {
+                "id": "5",
+                "title": {
+                  "en": "Probe 5"
+                }
+              },
+              {
+                "id": "6",
+                "title": {
+                  "en": "Probe 6"
+                }
+              },
+              {
+                "id": "7",
+                "title": {
+                  "en": "Probe 7"
+                }
+              },
+              {
+                "id": "8",
+                "title": {
+                  "en": "Probe 8"
+                }
+              }
+            ]
+          },
+          {
+            "type": "number",
+            "name": "temperature",
+            "title": {
+              "en": "Temperature"
+            },
+            "placeholder": {
+              "en": "In °C"
+            },
+            "step": 0.1
+          }
+        ]
+      }
+    ]
+  }
 }
