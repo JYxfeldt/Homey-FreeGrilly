@@ -32,13 +32,13 @@
       font-weight: 500;
       cursor: pointer;
     }
-    button.loading {
+    button:disabled {
       background: #aaa;
       cursor: not-allowed;
     }
     .error {
       margin-top: 12px;
-      color: #c0392b;
+      color: var(--homey-text-color-danger, #c0392b);
       font-size: 13px;
     }
   </style>
@@ -47,7 +47,7 @@
   <h2>Found device</h2>
   <p class="device-name" id="name">FreeGrilly</p>
   <p class="device-ip" id="ip"></p>
-  <button id="btn">Add device</button>
+  <button id="btn" disabled>Add device</button>
   <p class="error" id="error"></p>
 
   <script>
@@ -55,34 +55,41 @@
       Homey.ready();
 
       Homey.emit('get_device').then(function(device) {
-        if (device) {
-          document.getElementById('name').textContent = device.name || 'FreeGrilly';
-          document.getElementById('ip').textContent = (device.settings && device.settings.ip) ? device.settings.ip : '';
-        }
+        if (!device) throw new Error('No pending device');
+        document.getElementById('name').textContent = device.name || 'FreeGrilly';
+        document.getElementById('ip').textContent = (device.settings && device.settings.ip) ? device.settings.ip : '';
 
         var btn = document.getElementById('btn');
         var errorEl = document.getElementById('error');
+        btn.disabled = false;
 
         btn.addEventListener('click', function() {
-          btn.classList.add('loading');
+          btn.disabled = true;
           btn.textContent = 'Adding…';
           errorEl.textContent = '';
 
+          // createDevice may report through both the callback and the Promise; act on the first only.
+          var settled = false;
+
           function onSuccess() {
+            if (settled) return;
+            settled = true;
             Homey.done();
           }
 
           function onError(err) {
-            btn.classList.remove('loading');
+            if (settled) return;
+            settled = true;
+            btn.disabled = false;
             btn.textContent = 'Add device';
-            errorEl.textContent = (err && err.message) ? err.message : 'Failed to add device.';
+            errorEl.textContent = (err && err.message) || (typeof err === 'string' && err) || 'Failed to add device.';
           }
 
           var result = Homey.createDevice(device, function(err) {
             if (err) { onError(err); } else { onSuccess(); }
           });
           if (result && typeof result.then === 'function') {
-            result.then(onSuccess).catch(onError);
+            result.then(onSuccess, onError);
           }
         });
       }).catch(function() {

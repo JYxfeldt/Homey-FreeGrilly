@@ -51,7 +51,8 @@ class FreeGrillyDevice extends Homey.Device {
     try {
       const data = await fetchGrill(this._config.ip);
       if (generation !== this._pollGeneration) return;
-      await this._sync(data);
+      await this._sync(data, generation);
+      if (generation !== this._pollGeneration) return;
       if (this._available !== true) {
         this._available = true;
         await this.setAvailable();
@@ -66,7 +67,7 @@ class FreeGrillyDevice extends Homey.Device {
     }
   }
 
-  async _sync(data) {
+  async _sync(data, generation) {
     if (typeof data.battery_percentage === 'number') {
       await this.setCapabilityValue('measure_battery', data.battery_percentage);
       await this.setCapabilityValue('alarm_battery', data.battery_percentage < BATTERY_ALARM_THRESHOLD);
@@ -76,6 +77,7 @@ class FreeGrillyDevice extends Homey.Device {
     const probes = Array.isArray(data.probes) ? data.probes : [];
 
     for (const probe of probes) {
+      if (generation !== this._pollGeneration) return;
       if (!probe || typeof probe.probe_id !== 'number') continue;
       const cap = `measure_temperature.probe${probe.probe_id}`;
       if (!this.hasCapability(cap)) continue;
